@@ -39,20 +39,48 @@ function selectTab(tab)
   elseif tab == "roster" and not rosterWindow then
     createRosterUI()
   end
+  local analyticsTab = tab == "timeline" or tab == "efficiency" or tab == "items"
   if playerDropdown then
-    playerDropdown:ClearAllPoints()
-    if tab == "items" then
-      playerDropdown:SetParent(itemPanel)
-      playerDropdown:SetPoint("TOPLEFT", itemPanel, "TOPLEFT", 396, -12)
+    if analyticsTab then
+      playerDropdown:Show()
     else
-      playerDropdown:SetParent(timelinePanel)
-      playerDropdown:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 66, -13)
+      playerDropdown:Hide()
     end
     playerDropdownMenu:ClearAllPoints()
     playerDropdownMenu:SetPoint("TOPLEFT", playerDropdown, "BOTTOMLEFT", 0, -3)
   end
+  if attendancePeriodButtons then
+    for _, button in ipairs(attendancePeriodButtons) do
+      if tab == "efficiency" then
+        button:Show()
+      else
+        button:Hide()
+      end
+      button:SetFrameLevel(window:GetFrameLevel() + 5)
+    end
+  end
+  if attendanceLabel then
+    if tab == "efficiency" then
+      attendanceLabel:Show()
+    else
+      attendanceLabel:Hide()
+    end
+  end
+  if attendanceSourceText then
+    if tab == "efficiency" then
+      attendanceSourceText:Show()
+    else
+      attendanceSourceText:Hide()
+    end
+  end
+  if rangeHint then
+    if tab == "timeline" then
+      rangeHint:Show()
+    else
+      rangeHint:Hide()
+    end
+  end
   activeTab = tab
-  local analyticsTab = tab == "timeline" or tab == "efficiency" or tab == "items"
   local activePrimaryTab = analyticsTab and "analytics" or tab
   for name, button in pairs(tabButtons) do
     button.isActive = name == activePrimaryTab

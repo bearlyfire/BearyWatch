@@ -185,8 +185,8 @@ function refreshClassRoster()
           classTokenByPlayer[name] = classToken
           local shortName = name:match("^([^%-]+)") or name
           classTokenByPlayer[shortName] = classToken
-          local main = addon:GetGroupedName(name)
-          if main == name or not classTokenByPlayer[main] then
+          local main = addon:GetGuildMainName(name)
+          if type(main) == "string" and main:lower() == shortName:lower() then
             classTokenByPlayer[main] = classToken
           end
         end

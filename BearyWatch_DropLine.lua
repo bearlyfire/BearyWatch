@@ -8,6 +8,24 @@ local rosterHeaders = {}
 local armoryLinkPopup
 local armoryLinkEdit
 local armoryContextMenu
+local rosterOfflineHint
+local rosterOfflineButton
+
+local function enableOfflineRoster()
+  if not SetGuildRosterShowOffline then
+    setStatus("Настройка показа отсутствующих недоступна.")
+    return
+  end
+
+  SetGuildRosterShowOffline(true)
+  if not GuildRoster then
+    setStatus("Не удалось запросить обновление ростера гильдии.")
+    return
+  end
+  GuildRoster()
+  setStatus("Запрошено включение показа отсутствующих и обновление ростера.")
+end
+
 local function updateRosterVisibleRows(scrollOffset)
   if not rosterScroll then
     return
@@ -142,23 +160,12 @@ function addon:GetGuildMainName(name)
     return ""
   end
   local shortName = name:match("^([^%-]+)") or name
-  local main = guildMainByName[name:lower()] or guildMainByName[shortName:lower()]
-  if (type(main) ~= "string" or main:lower() == shortName:lower()) and
-    EPGP and EPGP.GetMain then
-    local resolved = EPGP:GetMain(name)
-    if type(resolved) == "string" and resolved:lower() ~= name:lower() then
-      main = resolved
-    else
-      resolved = EPGP:GetMain(shortName)
-      if type(resolved) == "string" then
-        main = resolved
-      end
-    end
+  local main = bossLoot.getPlayerMain and bossLoot.getPlayerMain(name)
+  if type(main) ~= "string" or main == "" then
+    main = guildMainByName[name:lower()] or guildMainByName[shortName:lower()]
   end
-  if type(main) == "string" then
-    return main:match("^([^%-]+)") or main
-  end
-  return shortName
+  main = type(main) == "string" and (main:match("^([^%-]+)") or main) or shortName
+  return bossLoot.rosterNames[main:lower()] or main
 end
 
 function getGuildCharacterGroups()
@@ -1173,6 +1180,17 @@ function createRosterUI()
       "Ростер гильдии: не состоите в гильдии", "GameFontNormal")
   rosterTitle:SetPoint("TOPLEFT", rosterWindow, "TOPLEFT", 16, -14)
   rosterTitle:SetTextColor(0.78, 0.88, 0.92)
+
+  rosterOfflineHint = makeText(rosterWindow,
+    "Для корректной работы включите «Показывать отсутствующих» в окне гильдии.",
+    "GameFontNormalSmall")
+  rosterOfflineHint:SetPoint("LEFT", rosterTitle, "RIGHT", 12, 0)
+  rosterOfflineHint:SetWidth(300)
+  rosterOfflineHint:SetJustifyH("LEFT")
+  rosterOfflineHint:SetWordWrap(true)
+  rosterOfflineHint:SetTextColor(0.90, 0.78, 0.48)
+  rosterOfflineButton = makeButton(rosterWindow, "Включить", 92, 24, enableOfflineRoster)
+  rosterOfflineButton:SetPoint("LEFT", rosterOfflineHint, "RIGHT", 8, 0)
 
   rosterSearch = CreateFrame("EditBox", nil, rosterWindow, "InputBoxTemplate")
   rosterSearch:SetSize(220, 24)

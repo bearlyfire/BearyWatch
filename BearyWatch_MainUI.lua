@@ -51,9 +51,7 @@ function createWindowBase()
 
   local timelineTab = makeButton(window, "Динамика", 110, 24, function() selectTab("timeline") end)
   local efficiencyTab = makeButton(window, "Эффективность", 130, 24, function() selectTab("efficiency") end)
-  efficiencyTab:SetPoint("TOPLEFT", analyticsTab, "BOTTOMLEFT", 0, -6)
   local itemTab = makeButton(window, "Лут", 84, 24, function() selectTab("items") end)
-  timelineTab:SetPoint("LEFT", efficiencyTab, "RIGHT", 6, 0)
   itemTab:SetPoint("LEFT", timelineTab, "RIGHT", 6, 0)
   analyticsSubtabButtons = {
     timeline = timelineTab,
@@ -127,17 +125,21 @@ function createTimelineUI()
   timelinePanel = makePanel(window)
   timelinePanel:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -112)
   timelinePanel:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -16, 48)
-  local rangeHint = makeText(timelinePanel,
+  rangeHint = makeText(window,
     "Быстрые кнопки задают диапазон; «Показать» применяет введённые даты.",
     "GameFontDisableSmall")
-  rangeHint:SetPoint("TOPRIGHT", timelinePanel, "TOPRIGHT", -18, -8)
+  rangeHint:SetPoint("TOPRIGHT", window, "TOPRIGHT", -18, -78)
   rangeHint:SetTextColor(0.58, 0.64, 0.67)
+  rangeHint:Hide()
 
-  local playerLabel = makeText(timelinePanel, "Игроки:", "GameFontNormalSmall")
-  playerLabel:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 18, -18)
-
-  playerDropdown = makeButton(timelinePanel, "Выбрать игроков", 220, 26, togglePlayerDropdown)
-  playerDropdown:SetPoint("TOPLEFT", playerLabel, "TOPLEFT", 48, 5)
+  playerDropdown = makeButton(window, "Выбрать игроков", 220, 26, togglePlayerDropdown)
+  playerDropdown:SetPoint("TOPLEFT", window, "TOPLEFT", 18, -80)
+  analyticsSubtabButtons.efficiency:ClearAllPoints()
+  analyticsSubtabButtons.efficiency:SetPoint("LEFT", playerDropdown, "RIGHT", 6, 0)
+  analyticsSubtabButtons.timeline:ClearAllPoints()
+  analyticsSubtabButtons.timeline:SetPoint("LEFT", analyticsSubtabButtons.efficiency, "RIGHT", 6, 0)
+  analyticsSubtabButtons.items:ClearAllPoints()
+  analyticsSubtabButtons.items:SetPoint("LEFT", analyticsSubtabButtons.timeline, "RIGHT", 6, 0)
 
   playerDropdownMenu = makePanel(window)
   playerDropdownMenu:SetFrameStrata("DIALOG")
@@ -224,7 +226,7 @@ function createTimelineUI()
     local button = makeButton(timelinePanel, buttonLabel, 55, 24, function()
       selectMetric(metricName)
     end)
-    button:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 340 + (i - 1) * 61, -18)
+    button:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 18 + (i - 1) * 61, -18)
     metricButtons[metricName] = button
   end
   selectMetric(selectedMetric)
@@ -238,6 +240,10 @@ function createTimelineUI()
     end
   end)
   classFilterButton:SetPoint("LEFT", metricButtons.RANK, "RIGHT", 8, 0)
+  rankContextText = makeText(timelinePanel, "", "GameFontNormalSmall")
+  rankContextText:SetPoint("LEFT", classFilterButton, "RIGHT", 10, 0)
+  rankContextText:SetTextColor(COLORS.RANK[1], COLORS.RANK[2], COLORS.RANK[3])
+  rankContextText:Hide()
   classFilterMenu = makePanel(timelinePanel)
   classFilterMenu:SetSize(218, 164)
   classFilterMenu:SetFrameStrata("DIALOG")
@@ -268,7 +274,7 @@ function createTimelineUI()
   local legend = makeText(timelinePanel,
     "Перетаскивание — сдвиг; колесико — масштаб времени, Shift + колесико — вертикальный масштаб.",
     "GameFontNormalSmall")
-  legend:SetPoint("TOPRIGHT", timelinePanel, "TOPRIGHT", -18, -42)
+  legend:SetPoint("TOPRIGHT", timelinePanel, "TOPRIGHT", -18, -18)
   legend:SetTextColor(0.58, 0.64, 0.67)
 
   rankListPanel = makePanel(timelinePanel)
@@ -307,7 +313,7 @@ function createTimelineUI()
 
   chart = CreateFrame("Frame", nil, timelinePanel)
   chart:ClearAllPoints()
-  chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 12, -88)
+  chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 12, -56)
   chart:SetPoint("BOTTOMRIGHT", timelinePanel, "BOTTOMRIGHT", -12, -30)
   chart:EnableMouseWheel(true)
   chart:SetScript("OnMouseWheel", function(_, delta)
@@ -328,7 +334,7 @@ function createTimelineUI()
   resetVerticalPanButton:SetPoint("TOPRIGHT", chart, "TOPRIGHT", -8, -8)
   resetVerticalPanButton:SetFrameLevel(chart:GetFrameLevel() + 10)
   graphScaleText = makeText(chart, "", "GameFontNormalSmall")
-  graphScaleText:SetPoint("TOP", resetVerticalPanButton, "BOTTOM", 0, -3)
+  graphScaleText:SetPoint("TOPRIGHT", resetVerticalPanButton, "BOTTOMRIGHT", 0, -3)
   graphScaleText:SetTextColor(0.82, 0.86, 0.88)
 
   rangeBar = CreateFrame("Frame", nil, timelinePanel)
@@ -376,19 +382,22 @@ function createTimelineUI()
     rangeBar:ClearAllPoints()
     if selectedMetric == "RANK" then
       rankListPanel:Show()
+      if rankContextText then rankContextText:Show() end
+      if updateRankContextText then updateRankContextText() end
       legend:Hide()
       decayLegend:Hide()
       anomalyLegend:Hide()
-      chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 246, -64)
+      chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 246, -56)
       chart:SetPoint("BOTTOMRIGHT", timelinePanel, "BOTTOMRIGHT", -12, -30)
       rangeBar:SetPoint("BOTTOMLEFT", timelinePanel, "BOTTOMLEFT", 252, 8)
       rangeBar:SetPoint("BOTTOMRIGHT", timelinePanel, "BOTTOMRIGHT", -18, 8)
     else
       rankListPanel:Hide()
+      if rankContextText then rankContextText:Hide() end
       legend:Show()
       decayLegend:Show()
       anomalyLegend:Show()
-      chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 12, -64)
+      chart:SetPoint("TOPLEFT", timelinePanel, "TOPLEFT", 12, -56)
       chart:SetPoint("BOTTOMRIGHT", timelinePanel, "BOTTOMRIGHT", -12, -30)
       rangeBar:SetPoint("BOTTOMLEFT", timelinePanel, "BOTTOMLEFT", 18, 8)
       rangeBar:SetPoint("BOTTOMRIGHT", timelinePanel, "BOTTOMRIGHT", -18, 8)
@@ -403,12 +412,12 @@ createEfficiencyUI = function()
   efficiencyPanel:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -16, 48)
   efficiencyPanel:Hide()
 
-  local attendanceLabel = makeText(efficiencyPanel, "Посещение:", "GameFontNormalSmall")
+  attendanceLabel = makeText(window, "Посещение:", "GameFontNormalSmall")
   attendanceLabel:SetTextColor(0.78, 0.84, 0.87)
   attendancePeriodButtons = {}
   for _, days in ipairs({ 7, 14, 21, 30 }) do
     local periodDays = days
-    local button = makeButton(efficiencyPanel, tostring(days), 38, 22, function()
+    local button = makeButton(window, tostring(days), 38, 22, function()
       db.profile.attendancePeriodDays = periodDays
       renderEfficiency()
     end)
@@ -416,13 +425,13 @@ createEfficiencyUI = function()
     attendancePeriodButtons[#attendancePeriodButtons + 1] = button
   end
   attendancePeriodButtons[#attendancePeriodButtons]:SetPoint(
-    "TOPRIGHT", efficiencyPanel, "TOPRIGHT", -18, -18)
+    "TOPRIGHT", window, "TOPRIGHT", -18, -82)
   for index = #attendancePeriodButtons - 1, 1, -1 do
     attendancePeriodButtons[index]:SetPoint(
       "RIGHT", attendancePeriodButtons[index + 1], "LEFT", -4, 0)
   end
   attendanceLabel:SetPoint("RIGHT", attendancePeriodButtons[1], "LEFT", -8, 0)
-  attendanceSourceText = makeText(efficiencyPanel, "", "GameFontNormalSmall")
+  attendanceSourceText = makeText(window, "", "GameFontNormalSmall")
   attendanceSourceText:SetPoint("RIGHT", attendanceLabel, "LEFT", -12, 0)
   attendanceSourceText:SetWidth(150)
   attendanceSourceText:SetJustifyH("RIGHT")
@@ -450,12 +459,12 @@ createEfficiencyUI = function()
       end
       renderEfficiency()
     end)
-    button:SetPoint("TOPLEFT", efficiencyPanel, "TOPLEFT", header.x, -42)
+    button:SetPoint("TOPLEFT", efficiencyPanel, "TOPLEFT", header.x, -12)
     efficiencyHeaderButtons[headerKey] = button
   end
 
   efficiencyScroll = CreateFrame("ScrollFrame", "BearyWatchEfficiencyScroll", efficiencyPanel, "UIPanelScrollFrameTemplate")
-  efficiencyScroll:SetPoint("TOPLEFT", efficiencyPanel, "TOPLEFT", 12, -72)
+  efficiencyScroll:SetPoint("TOPLEFT", efficiencyPanel, "TOPLEFT", 12, -42)
   efficiencyScroll:SetPoint("BOTTOMRIGHT", efficiencyPanel, "BOTTOMRIGHT", -32, 12)
   efficiencyContent = CreateFrame("Frame", nil, efficiencyScroll)
   efficiencyContent:SetWidth(1120)

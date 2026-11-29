@@ -147,12 +147,14 @@ timelinePanel = nil
 rankListPanel = nil
 rankListTitle = nil
 rankListDate = nil
+rankContextText = nil
 rankListContent = nil
 rankListRows = {}
 efficiencyPanel = nil
 itemPanel = nil
 settingsPanel = nil
 attendancePeriodButtons = {}
+attendanceLabel = nil
 attendanceSourceText = nil
 efficiencyHeaderButtons = {}
 journalSourceDropdown = nil
@@ -168,6 +170,7 @@ hiddenCountText = nil
 currentBalanceText = nil
 chart = nil
 graphScaleText = nil
+rangeHint = nil
 playerDropdown = nil
 playerDropdownMenu = nil
 playerDropdownScroll = nil
@@ -853,9 +856,82 @@ function refreshCurrentRankCache()
   return rankByPlayer, ranking
 end
 
+function updateRankContextText()
+  if not rankContextText then
+    return
+  end
+  if selectedMetric ~= "RANK" then
+    rankContextText:Hide()
+    return
+  end
+  if not selectedPlayer or selectedPlayer == ALL_PLAYERS or not EPGP or
+    not EPGP.GetNumMembers or not EPGP.GetMember or not EPGP.GetEPGP then
+    rankContextText:Hide()
+    return
+  end
+
+  local selectedMain = EPGP.GetMain and EPGP:GetMain(selectedPlayer) or selectedPlayer
+  local selectedInRaid = UnitInRaid and not not UnitInRaid(selectedMain)
+  if not selectedInRaid then
+    selectedInRaid = UnitInRaid and not not UnitInRaid(selectedPlayer)
+  end
+
+  local ranking = {}
+  local count = EPGP:GetNumMembers()
+  for index = 1, count do
+    local name = EPGP:GetMember(index)
+    if name then
+      local ep, gp = EPGP:GetEPGP(name)
+      local main = EPGP.GetMain and EPGP:GetMain(name) or name
+      local inRaid = UnitInRaid and not not UnitInRaid(main)
+      if not inRaid then
+        inRaid = UnitInRaid and not not UnitInRaid(name) or false
+      end
+      if ep and gp and rankClassIsIncluded(name) and
+        (not selectedInRaid or inRaid) then
+        table.insert(ranking, {
+          name = name,
+          main = main,
+          pr = gp > 0 and ep / gp or 0,
+          ep = ep,
+        })
+      end
+    end
+  end
+  table.sort(ranking, function(a, b)
+    if a.pr ~= b.pr then
+      return a.pr > b.pr
+    elseif a.ep ~= b.ep then
+      return a.ep > b.ep
+    end
+    return a.name < b.name
+  end)
+
+  local selectedPosition
+  for position, entry in ipairs(ranking) do
+    if entry.name == selectedPlayer or entry.name == selectedMain or
+      entry.main == selectedPlayer or entry.main == selectedMain then
+      selectedPosition = position
+      break
+    end
+  end
+  if not selectedPosition then
+    rankContextText:Hide()
+    return
+  end
+
+  local context = selectedInRaid and "рейде" or "гильдии"
+  rankContextText:SetText(("Текущее место в %s: %d/%d"):format(
+    context, selectedPosition, #ranking))
+  rankContextText:Show()
+end
+
 function updateCurrentRankList()
   if not rankListPanel or not rankListPanel:IsShown() then
     return
+  end
+  if updateRankContextText then
+    updateRankContextText()
   end
   rankListDate:SetText(date("%d.%m %H:%M", time()))
   local ranking = currentRankEntries

@@ -81,6 +81,9 @@ function refreshClassFilterControls()
   if classFilterButton then
     classFilterButton.label:SetText(("Классы места %d/10"):format(enabledCount))
   end
+  if updateRankContextText then
+    updateRankContextText()
+  end
 end
 
 function updatePlayerDropdown()
@@ -103,6 +106,9 @@ function updatePlayerDropdown()
     playerDropdown.label:SetTextColor(selectedClassColor.r, selectedClassColor.g, selectedClassColor.b)
   else
     playerDropdown.label:SetTextColor(0.88, 0.91, 0.94)
+  end
+  if updateRankContextText then
+    updateRankContextText()
   end
   updateLootControlHighlights()
   local entries = {}
